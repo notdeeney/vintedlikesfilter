@@ -1,137 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      width: 220px;
-      padding: 14px;
-      margin: 0;
-      color: #111;
-      background-color: #fff;
-    }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #007782;
-    }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 38px;
-      height: 20px;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: .3s;
-      border-radius: 20px;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 14px;
-      width: 14px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .3s;
-      border-radius: 50%;
-    }
-    input:checked + .slider {
-      background-color: #007782;
-    }
-    input:checked + .slider:before {
-      transform: translateX(18px);
-    }
-    label.input-label {
-      font-size: 12px;
-      font-weight: 600;
-      display: block;
-      margin-bottom: 6px;
-      color: #555;
-    }
-    input[type="number"] {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px;
-      font-size: 14px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      margin-bottom: 10px;
-      outline: none;
-    }
-    input[type="number"]:focus {
-      border-color: #007782;
-    }
-    button {
-      width: 100%;
-      padding: 8px;
-      background-color: #007782;
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-      transition: background-color 0.2s;
-    }
-    button:hover {
-      background-color: #005f68;
-    }
-    .counter-box {
-      margin-top: 10px;
-      padding: 6px 8px;
-      background-color: #f3f9f9;
-      border: 1px solid #d5ecee;
-      border-radius: 4px;
-      font-size: 11px;
-      color: #005f68;
-      text-align: center;
-    }
-    #status {
-      font-size: 11px;
-      color: #007782;
-      margin-top: 6px;
-      text-align: center;
-      height: 14px;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <span class="title">Likes Filter</span>
-    <label class="switch">
-      <input type="checkbox" id="toggleEnabled" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('minLikes');
+  const toggle = document.getElementById('toggleEnabled');
+  const saveBtn = document.getElementById('save');
+  const status = document.getElementById('status');
+  const hiddenCountEl = document.getElementById('hiddenCount');
 
-  <label class="input-label" for="minLikes">Minimum Likes:</label>
-  <input type="number" id="minLikes" min="0" value="3">
-  <button id="save">Save Settings</button>
+  const updateCount = () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0] && tabs[0].id) {
+        chrome.tabs.sendMessage(tabs[0].id, { action: 'getFilteredCount' }, (response) => {
+          if (chrome.runtime.lastError || !response) {
+            hiddenCountEl.textContent = '0';
+          } else {
+            hiddenCountEl.textContent = response.count;
+          }
+        });
+      }
+    });
+  };
 
-  <div id="status"></div>
-  <div class="counter-box" id="counterBox">Hidden on page: <b id="hiddenCount">0</b></div>
+  chrome.storage.sync.get(['minLikes', 'isEnabled'], (result) => {
+    if (result.minLikes !== undefined) {
+      input.value = result.minLikes;
+    }
+    if (result.isEnabled !== undefined) {
+      toggle.checked = result.isEnabled;
+    }
+    updateCount();
+  });
 
-  <script src="popup.js"></script>
-</body>
-</html>
+  const saveSettings = () => {
+    const value = parseInt(input.value, 10) || 0;
+    chrome.storage.sync.set({ minLikes: value }, () => {
+      status.textContent = 'Saved successfully!';
+      setTimeout(() => {
+        status.textContent = '';
+        updateCount();
+      }, 600);
+    });
+  };
+
+  toggle.addEventListener('change', () => {
+    chrome.storage.sync.set({ isEnabled: toggle.checked }, () => {
+      status.textContent = toggle.checked ? 'Filter enabled' : 'Filter disabled';
+      setTimeout(() => {
+        status.textContent = '';
+        updateCount();
+      }, 600);
+    });
+  });
+
+  saveBtn.addEventListener('click', saveSettings);
+
+  // Enter billentyű támogatás
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      saveSettings();
+    }
+  });
+});

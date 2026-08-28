@@ -2,6 +2,8 @@ let minLikes = 3;
 let isEnabled = true;
 let filterTimeout = null;
 let lastUrl = location.href;
+let lastItemCount = 0;
+let autoScrollLock = false;
 
 chrome.storage.sync.get(['minLikes', 'isEnabled'], (result) => {
   if (result.minLikes !== undefined) {
@@ -35,6 +37,7 @@ function resetAndFilter() {
     el.style.display = '';
     el.removeAttribute('data-vinted-filtered');
   });
+  lastItemCount = 0;
   if (isEnabled) {
     filterItems();
   }
@@ -77,8 +80,12 @@ function filterItems() {
     }
   }
 
-  if (items.length > 0 && visibleCount < 4) {
+  // Auto-scroll védelem végtelen ciklus ellen
+  if (items.length > 0 && visibleCount < 4 && !autoScrollLock && items.length !== lastItemCount) {
+    lastItemCount = items.length;
+    autoScrollLock = true;
     window.dispatchEvent(new Event('scroll'));
+    setTimeout(() => { autoScrollLock = false; }, 800);
   }
 }
 
