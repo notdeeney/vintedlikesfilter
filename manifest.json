@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Vinted Likes Filter",
-  "version": "1.2.0",
+  "version": "1.4.1",
   "description": "Hide items below a custom number of likes/favorites on Vinted.",
   "permissions": ["storage"],
+  "icons": {
+    "128": "icon.png"
+  },
   "host_permissions": [
     "*://*.vinted.com/*",
     "*://*.vinted.co.uk/*",
@@ -32,7 +35,8 @@
     "*://*.vinted.ch/*"
   ],
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
   },
   "content_scripts": [
     {

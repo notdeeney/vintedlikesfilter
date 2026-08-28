@@ -1,0 +1,42 @@
+Vinted Likes Filter – Changelog
+v1.4.1
+Simplified Icon Configuration: Optimized manifest configuration to reference a single icon.png (128x128) asset to avoid loading errors caused by missing icon sizes.
+
+Silent Error Handling: Added runtime error suppression (chrome.runtime.lastError) to prevent console warnings when messages are sent while the popup is closed.
+
+Input Validation: Prevented negative values and invalid inputs for the minimum likes threshold using Math.max(0, ...).
+
+Protected Non-Product Cards: Added detection for promotional banners and category highlights to preserve the native grid layout without accidental filtering.
+
+v1.4.0
+Live Counter Synchronization: Implemented real-time message passing from the content script to update the popup hidden item count dynamically on DOM mutations.
+
+Native Infinite Scroll Support: Added synthetic micro-scrolling (window.scrollBy) to reliably trigger Vinted's native IntersectionObserver when filtered results leave the viewport empty.
+
+Popup Host Safety: Secured popup execution when opened on non-Vinted tabs without requiring redundant tab permissions.
+
+v1.3.0
+Keyboard Navigation Support: Enabled saving and applying settings via the Enter key inside the input field.
+
+Scroll Loop Protection: Added an auto-scroll throttling lock to prevent infinite dispatch loops when no further matching products are available.
+
+Improved Number Extraction: Implemented regex-based digit parsing (\D) to extract like counts regardless of regional language or string formatting.
+
+v1.2.0
+Toggle Switch: Added an on/off switch in the popup to pause or resume filtering without resetting the saved threshold.
+
+Live Hidden Item Counter: Added a visual counter box displaying the exact number of hidden items on the active page.
+
+SPA & Navigation Handling: Added URL change tracking to automatically re-filter listings during client-side routing and category navigation.
+
+Full Regional Domain Coverage: Added explicit host permissions covering all European and global Vinted domains (.hu, .fr, .de, .pl, .co.uk, etc.).
+
+v1.1.0
+Performance Optimization (Debouncing): Added a 50 ms debounce delay to MutationObserver executions to minimize CPU usage during rapid DOM updates.
+
+Reflow Minimization: Restricted DOM style and attribute writes strictly to cards with actual state changes.
+
+Multilingual Selectors: Added selector fallbacks for English, French, Spanish, Italian, Polish, and Hungarian favorite button attributes.
+
+v1.0.0
+Initial Release (Manifest V3): Core filtering functionality by minimum like threshold, chrome.storage.sync persistence, and real-time MutationObserver DOM filtering.

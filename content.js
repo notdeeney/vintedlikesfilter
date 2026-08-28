@@ -2,7 +2,6 @@ let minLikes = 3;
 let isEnabled = true;
 let filterTimeout = null;
 let lastUrl = location.href;
-let lastItemCount = 0;
 let autoScrollLock = false;
 
 chrome.storage.sync.get(['minLikes', 'isEnabled'], (result) => {
@@ -32,14 +31,22 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
+function notifyPopup() {
+  const count = document.querySelectorAll('[data-vinted-filtered="true"]').length;
+  chrome.runtime.sendMessage({ action: 'countUpdated', count: count }, () => {
+    void chrome.runtime.lastError;
+  });
+}
+
 function resetAndFilter() {
   document.querySelectorAll('[data-vinted-filtered]').forEach(el => {
     el.style.display = '';
     el.removeAttribute('data-vinted-filtered');
   });
-  lastItemCount = 0;
   if (isEnabled) {
     filterItems();
+  } else {
+    notifyPopup();
   }
 }
 
@@ -50,10 +57,23 @@ function getLikeCount(card) {
     'button[aria-label*="kedvenc"], button[aria-label*="favori"], ' +
     'button[aria-label*="favorito"], button[aria-label*="ulubion"]'
   );
-  if (!likeBtn) return 0;
+  if (!likeBtn) return null;
 
   const digits = likeBtn.textContent.replace(/\D/g, '');
   return digits ? parseInt(digits, 10) : 0;
+}
+
+function triggerNativeScrollLoad() {
+  if (autoScrollLock) return;
+  autoScrollLock = true;
+  
+  window.scrollBy(0, 2);
+  setTimeout(() => {
+    window.scrollBy(0, -2);
+    setTimeout(() => {
+      autoScrollLock = false;
+    }, 600);
+  }, 100);
 }
 
 function filterItems() {
@@ -65,6 +85,11 @@ function filterItems() {
   for (let i = 0; i < items.length; i++) {
     const card = items[i];
     const likes = getLikeCount(card);
+
+    if (likes === null) {
+      visibleCount++;
+      continue;
+    }
 
     if (likes < minLikes) {
       if (card.style.display !== 'none') {
@@ -80,12 +105,10 @@ function filterItems() {
     }
   }
 
-  // Auto-scroll védelem végtelen ciklus ellen
-  if (items.length > 0 && visibleCount < 4 && !autoScrollLock && items.length !== lastItemCount) {
-    lastItemCount = items.length;
-    autoScrollLock = true;
-    window.dispatchEvent(new Event('scroll'));
-    setTimeout(() => { autoScrollLock = false; }, 800);
+  notifyPopup();
+
+  if (items.length > 0 && visibleCount < 4) {
+    triggerNativeScrollLoad();
   }
 }
 
