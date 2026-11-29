@@ -1,4 +1,15 @@
 Vinted Likes Filter – What's New
+Version 1.4.2
+More Accurate Like Detection: Works regardless of the language Vinted is shown in, and reads large counts like "1.2K" correctly.
+
+Seller Showcases Stay Visible: The "closet" rows with several products are no longer hidden based on just the first item's likes.
+
+Correct Hidden Counter: Each item is now counted once (previously the number could be doubled).
+
+More Countries: Now also works on Vinted Ireland (.ie), Estonia (.ee) and Australia (.com.au).
+
+Auto-Save: Your minimum likes value is saved automatically as you type.
+
 Version 1.4
 Live Counter: See how many items are hidden in real-time as you browse.
 

@@ -4,6 +4,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const saveBtn = document.getElementById('save');
   const status = document.getElementById('status');
   const hiddenCountEl = document.getElementById('hiddenCount');
+  let statusTimer = null;
+  let autoSaveTimer = null;
+
+  const showStatus = (text) => {
+    status.textContent = text;
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => {
+      status.textContent = '';
+    }, 800);
+  };
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message.action === 'countUpdated' && hiddenCountEl) {
@@ -38,24 +48,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const saveSettings = () => {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
     const rawVal = parseInt(input.value, 10);
     const value = isNaN(rawVal) ? 0 : Math.max(0, rawVal);
     input.value = value;
 
     chrome.storage.sync.set({ minLikes: value }, () => {
-      status.textContent = 'Saved!';
-      setTimeout(() => {
-        status.textContent = '';
-      }, 800);
+      showStatus('Saved!');
     });
   };
 
   toggle.addEventListener('change', () => {
     chrome.storage.sync.set({ isEnabled: toggle.checked }, () => {
-      status.textContent = toggle.checked ? 'Filter enabled' : 'Filter disabled';
-      setTimeout(() => {
-        status.textContent = '';
-      }, 800);
+      showStatus(toggle.checked ? 'Filter enabled' : 'Filter disabled');
     });
   });
 
@@ -65,5 +70,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Enter') {
       saveSettings();
     }
+  });
+
+  // Auto-save while typing / using the arrows (debounced so storage.sync
+  // write quotas aren't hit), just like the toggle saves instantly.
+  input.addEventListener('input', () => {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    if (input.value === '') return;
+    autoSaveTimer = setTimeout(saveSettings, 500);
   });
 });

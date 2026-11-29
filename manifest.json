@@ -1,39 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Vinted Likes Filter",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Hide items below a custom number of likes/favorites on Vinted.",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "icons": {
     "128": "icon.png"
   },
-  "host_permissions": [
-    "*://*.vinted.com/*",
-    "*://*.vinted.co.uk/*",
-    "*://*.vinted.fr/*",
-    "*://*.vinted.de/*",
-    "*://*.vinted.pl/*",
-    "*://*.vinted.it/*",
-    "*://*.vinted.es/*",
-    "*://*.vinted.pt/*",
-    "*://*.vinted.nl/*",
-    "*://*.vinted.be/*",
-    "*://*.vinted.at/*",
-    "*://*.vinted.cz/*",
-    "*://*.vinted.sk/*",
-    "*://*.vinted.hu/*",
-    "*://*.vinted.lt/*",
-    "*://*.vinted.lv/*",
-    "*://*.vinted.lu/*",
-    "*://*.vinted.se/*",
-    "*://*.vinted.ro/*",
-    "*://*.vinted.dk/*",
-    "*://*.vinted.fi/*",
-    "*://*.vinted.gr/*",
-    "*://*.vinted.hr/*",
-    "*://*.vinted.si/*",
-    "*://*.vinted.ch/*"
-  ],
   "action": {
     "default_popup": "popup.html",
     "default_icon": "icon.png"
@@ -65,9 +40,14 @@
         "*://*.vinted.gr/*",
         "*://*.vinted.hr/*",
         "*://*.vinted.si/*",
-        "*://*.vinted.ch/*"
+        "*://*.vinted.ch/*",
+        "*://*.vinted.ie/*",
+        "*://*.vinted.ee/*",
+        "*://*.vinted.com.au/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

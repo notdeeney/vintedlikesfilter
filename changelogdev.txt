@@ -1,4 +1,23 @@
 Vinted Likes Filter – Changelog
+v1.4.2
+Deduplicated Card Selection: [class*="feed-grid__item"] also matched the inner "…feed-grid__item-content" wrapper (Vinted now uses hashed class names like "HmDNda_feed-grid__item"), so every card was processed and flagged twice. getCards() now prefers [data-testid="grid-item"] and falls back to outermost feed-grid items only.
+
+Language-Independent Like Button: Primary selector is now button[data-testid$="--favourite"] (e.g. "product-item-id-123--favourite"); aria-label fallbacks use the case-insensitive i flag.
+
+Robust Count Parsing: parseCount() handles thousand separators and K/M suffixes ("1,2K" -> 1200) instead of stripping all non-digits ("1.2K" -> 12). Empty button text still means 0 likes (verified on vinted.hu: 0-like items render no number); aria-label digits are used as a secondary source.
+
+Seller Showcase Rows: feed-grid__item--full-row blocks (closet promotions with ~15 products) are treated as non-product cards and left visible.
+
+Auto-Scroll Trigger: Only visible cards at or below the viewport are counted, so loading also triggers when everything below the current scroll position is filtered.
+
+Popup: Debounced auto-save on input; status timers no longer overlap. Content script only messages the popup when the hidden count changes.
+
+Domains: Added *.vinted.ie, *.vinted.ee and *.vinted.com.au (note: *.vinted.com does not match vinted.com.au). Verified live on 2026-11-29.
+
+Manifest: Removed redundant host_permissions (content_scripts.matches already covers all domains; no fetch/background code needs them).
+
+Note: the v1.4.1 entry "Protected Non-Product Cards" referred to the implicit behaviour (cards without a favourite button are skipped); explicit showcase handling was added in v1.4.2.
+
 v1.4.1
 Simplified Icon Configuration: Optimized manifest configuration to reference a single icon.png (128x128) asset to avoid loading errors caused by missing icon sizes.
 
