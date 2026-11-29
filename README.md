@@ -15,7 +15,7 @@ A lightweight browser extension that hides or fades Vinted listings outside your
 
 ## Installation
 
-**From the Chrome Web Store:** search for *Vinted Likes Filter*.
+**From the Chrome Web Store:** [Vinted Likes Filter](https://chromewebstore.google.com/detail/vinted-likes-filter/oejklehklppfbncoacdhnpplfmjbddac) – also works in Edge, Brave, Opera and Vivaldi.
 
 **From source (Chrome, Edge, Brave, Opera, Vivaldi):**
 
