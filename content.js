@@ -1,29 +1,38 @@
 let minLikes = 3;
+let maxLikes = null;   // null = no upper limit
 let isEnabled = true;
+let dimMode = false;   // false = hide (default, same as before), true = fade out
 let filterTimeout = null;
 let lastUrl = location.href;
 let autoScrollLock = false;
 let lastReportedCount = -1;
 
-chrome.storage.sync.get(['minLikes', 'isEnabled'], (result) => {
-  if (result.minLikes !== undefined) {
-    const v = parseInt(result.minLikes, 10);
-    minLikes = isNaN(v) ? 0 : v;
-  }
-  if (result.isEnabled !== undefined) {
-    isEnabled = result.isEnabled;
-  }
-  filterItems();
+const DIM_OPACITY = '0.2';
+
+function toMin(v) {
+  const n = parseInt(v, 10);
+  return isNaN(n) ? 0 : Math.max(0, n);
+}
+
+function toMax(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = parseInt(v, 10);
+  return isNaN(n) ? null : Math.max(0, n);
+}
+
+chrome.storage.sync.get(['minLikes', 'maxLikes', 'isEnabled', 'dimMode'], (result) => {
+  if (result.minLikes !== undefined) minLikes = toMin(result.minLikes);
+  if (result.maxLikes !== undefined) maxLikes = toMax(result.maxLikes);
+  if (result.isEnabled !== undefined) isEnabled = result.isEnabled;
+  if (result.dimMode !== undefined) dimMode = !!result.dimMode;
+  filterItems(true);
 });
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.minLikes !== undefined) {
-    const v = parseInt(changes.minLikes.newValue, 10);
-    minLikes = isNaN(v) ? 0 : v;
-  }
-  if (changes.isEnabled !== undefined) {
-    isEnabled = changes.isEnabled.newValue;
-  }
+  if (changes.minLikes !== undefined) minLikes = toMin(changes.minLikes.newValue);
+  if (changes.maxLikes !== undefined) maxLikes = toMax(changes.maxLikes.newValue);
+  if (changes.isEnabled !== undefined) isEnabled = changes.isEnabled.newValue;
+  if (changes.dimMode !== undefined) dimMode = !!changes.dimMode.newValue;
   resetAndFilter();
 });
 
@@ -37,24 +46,41 @@ function getHiddenCount() {
   return document.querySelectorAll('[data-vinted-filtered="true"]').length;
 }
 
-function notifyPopup() {
+// Sent to the popup (live counter) and the background worker (icon badge).
+function notifyPopup(force) {
   const count = getHiddenCount();
-  if (count === lastReportedCount) return;
+  if (!force && count === lastReportedCount) return;
   lastReportedCount = count;
   chrome.runtime.sendMessage({ action: 'countUpdated', count: count }, () => {
     void chrome.runtime.lastError;
   });
 }
 
-function resetAndFilter() {
-  document.querySelectorAll('[data-vinted-filtered]').forEach(el => {
+function unfilter(el) {
+  el.style.display = '';
+  el.style.opacity = '';
+  el.style.transition = '';
+  el.removeAttribute('data-vinted-filtered');
+}
+
+function applyFilter(el) {
+  if (dimMode) {
     el.style.display = '';
-    el.removeAttribute('data-vinted-filtered');
-  });
-  if (isEnabled) {
-    filterItems();
+    el.style.transition = 'opacity 0.2s';
+    el.style.opacity = DIM_OPACITY;
   } else {
-    notifyPopup();
+    el.style.opacity = '';
+    el.style.display = 'none';
+  }
+  el.setAttribute('data-vinted-filtered', 'true');
+}
+
+function resetAndFilter() {
+  document.querySelectorAll('[data-vinted-filtered]').forEach(unfilter);
+  if (isEnabled) {
+    filterItems(true);
+  } else {
+    notifyPopup(true);
   }
 }
 
@@ -125,7 +151,7 @@ function triggerNativeScrollLoad() {
   }, 100);
 }
 
-function filterItems() {
+function filterItems(forceNotify) {
   if (!isEnabled) return;
 
   const items = getCards();
@@ -133,25 +159,22 @@ function filterItems() {
 
   for (const card of items) {
     const likes = getLikeCount(card);
-    const shouldHide = likes !== null && likes < minLikes;
+    const shouldFilter = likes !== null &&
+      (likes < minLikes || (maxLikes !== null && likes > maxLikes));
 
-    if (shouldHide) {
-      if (card.style.display !== 'none') {
-        card.style.display = 'none';
-        card.setAttribute('data-vinted-filtered', 'true');
-      }
+    if (shouldFilter) {
+      if (!card.getAttribute('data-vinted-filtered')) applyFilter(card);
+      // Dimmed cards still take up space, so they count for auto-loading.
+      if (dimMode && card.getBoundingClientRect().bottom > 0) visibleBelowTop++;
     } else {
-      if (card.getAttribute('data-vinted-filtered')) {
-        card.style.display = '';
-        card.removeAttribute('data-vinted-filtered');
-      }
+      if (card.getAttribute('data-vinted-filtered')) unfilter(card);
       // Count only visible cards that are on screen or below it, so the
       // auto-load also kicks in when everything below the viewport is hidden.
       if (card.getBoundingClientRect().bottom > 0) visibleBelowTop++;
     }
   }
 
-  notifyPopup();
+  notifyPopup(forceNotify === true);
 
   if (items.length > 0 && visibleBelowTop < 4) {
     triggerNativeScrollLoad();

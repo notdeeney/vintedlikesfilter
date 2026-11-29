@@ -27,6 +27,7 @@
       display: inline-block;
       width: 38px;
       height: 20px;
+      flex-shrink: 0;
     }
     .switch input {
       opacity: 0;
@@ -61,12 +62,27 @@
     input:checked + .slider:before {
       transform: translateX(18px);
     }
+    .switch.small {
+      width: 30px;
+      height: 16px;
+    }
+    .switch.small .slider:before {
+      height: 10px;
+      width: 10px;
+    }
+    .switch.small input:checked + .slider:before {
+      transform: translateX(14px);
+    }
     label.input-label {
       font-size: 12px;
       font-weight: 600;
       display: block;
       margin-bottom: 6px;
       color: #555;
+    }
+    .hint {
+      font-weight: 400;
+      color: #999;
     }
     input[type="number"] {
       width: 100%;
@@ -75,11 +91,40 @@
       font-size: 14px;
       border: 1px solid #ccc;
       border-radius: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       outline: none;
     }
     input[type="number"]:focus {
       border-color: #007782;
+    }
+    .presets {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .presets button {
+      flex: 1;
+      padding: 4px 0;
+      background-color: #fff;
+      color: #007782;
+      border: 1px solid #007782;
+      font-size: 12px;
+    }
+    .presets button:hover {
+      background-color: #f3f9f9;
+    }
+    .presets button.active {
+      background-color: #007782;
+      color: #fff;
+    }
+    .option-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      margin: 4px 0 12px;
     }
     button {
       width: 100%;
@@ -127,10 +172,28 @@
 
   <label class="input-label" for="minLikes">Minimum Likes:</label>
   <input type="number" id="minLikes" min="0" value="3">
+  <div class="presets" id="presets">
+    <button type="button" data-value="0">0</button>
+    <button type="button" data-value="5">5</button>
+    <button type="button" data-value="10">10</button>
+    <button type="button" data-value="25">25</button>
+  </div>
+
+  <label class="input-label" for="maxLikes">Maximum Likes: <span class="hint">(optional)</span></label>
+  <input type="number" id="maxLikes" min="0" placeholder="No limit">
+
+  <div class="option-row">
+    <span>Fade instead of hide</span>
+    <label class="switch small">
+      <input type="checkbox" id="dimMode">
+      <span class="slider"></span>
+    </label>
+  </div>
+
   <button id="save">Save Settings</button>
 
   <div id="status"></div>
-  <div class="counter-box" id="counterBox">Hidden on page: <b id="hiddenCount">0</b></div>
+  <div class="counter-box" id="counterBox"><span id="counterLabel">Hidden</span> on page: <b id="hiddenCount">0</b></div>
 
   <script src="popup.js"></script>
 </body>

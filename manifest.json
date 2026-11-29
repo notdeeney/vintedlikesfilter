@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Vinted Likes Filter",
-  "version": "1.4.2",
-  "description": "Hide items below a custom number of likes/favorites on Vinted.",
+  "version": "1.5.0",
+  "description": "Hide or fade Vinted items outside a custom range of likes/favorites.",
   "permissions": [
     "storage"
   ],
@@ -12,6 +12,9 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
   },
   "content_scripts": [
     {

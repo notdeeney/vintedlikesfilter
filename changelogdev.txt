@@ -1,4 +1,15 @@
 Vinted Likes Filter – Changelog
+v1.5.0
+Fade Mode: New dimMode setting (storage.sync, default false). Filtered cards get opacity 0.2 instead of display:none; both modes share the data-vinted-filtered marker so the counter covers both. Faded cards count as visible for the auto-load trigger.
+
+Toolbar Badge: New background.js service worker listens for countUpdated messages and sets a per-tab badge via chrome.action.setBadgeText (empty at 0, "999+" cap). No new permissions required. The content script force-sends the count on load and on every settings change so the badge is set after full page loads.
+
+Maximum Likes: New maxLikes setting (null = no limit, default). Cards with likes > maxLikes are filtered too. The popup clamps max to min when max < min.
+
+Quick Presets: 0 / 5 / 10 / 25 buttons in the popup set and save minLikes; the active preset is highlighted.
+
+Backward Compatibility: Existing installs keep their behaviour after the update (dimMode=false, maxLikes=null when unset). Verified with stored v1.4 settings.
+
 v1.4.2
 Deduplicated Card Selection: [class*="feed-grid__item"] also matched the inner "…feed-grid__item-content" wrapper (Vinted now uses hashed class names like "HmDNda_feed-grid__item"), so every card was processed and flagged twice. getCards() now prefers [data-testid="grid-item"] and falls back to outermost feed-grid items only.
 

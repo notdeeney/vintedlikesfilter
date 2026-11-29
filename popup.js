@@ -1,9 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const input = document.getElementById('minLikes');
+  const minInput = document.getElementById('minLikes');
+  const maxInput = document.getElementById('maxLikes');
   const toggle = document.getElementById('toggleEnabled');
+  const dimToggle = document.getElementById('dimMode');
   const saveBtn = document.getElementById('save');
   const status = document.getElementById('status');
   const hiddenCountEl = document.getElementById('hiddenCount');
+  const counterLabel = document.getElementById('counterLabel');
+  const presetButtons = document.querySelectorAll('#presets button');
   let statusTimer = null;
   let autoSaveTimer = null;
 
@@ -13,6 +17,16 @@ document.addEventListener('DOMContentLoaded', () => {
     statusTimer = setTimeout(() => {
       status.textContent = '';
     }, 800);
+  };
+
+  const updateCounterLabel = () => {
+    counterLabel.textContent = dimToggle.checked ? 'Faded' : 'Hidden';
+  };
+
+  const highlightPreset = () => {
+    presetButtons.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.value === String(minInput.value));
+    });
   };
 
   chrome.runtime.onMessage.addListener((message) => {
@@ -37,25 +51,48 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
-  chrome.storage.sync.get(['minLikes', 'isEnabled'], (result) => {
-    if (result.minLikes !== undefined) {
-      input.value = result.minLikes;
-    }
-    if (result.isEnabled !== undefined) {
-      toggle.checked = result.isEnabled;
-    }
+  chrome.storage.sync.get(['minLikes', 'maxLikes', 'isEnabled', 'dimMode'], (result) => {
+    if (result.minLikes !== undefined) minInput.value = result.minLikes;
+    if (result.maxLikes !== undefined && result.maxLikes !== null) maxInput.value = result.maxLikes;
+    if (result.isEnabled !== undefined) toggle.checked = result.isEnabled;
+    if (result.dimMode !== undefined) dimToggle.checked = !!result.dimMode;
+    highlightPreset();
+    updateCounterLabel();
     queryCurrentCount();
   });
 
+  const readMin = () => {
+    const raw = parseInt(minInput.value, 10);
+    return isNaN(raw) ? 0 : Math.max(0, raw);
+  };
+
+  // Empty max field = no upper limit (stored as null).
+  const readMax = () => {
+    if (maxInput.value.trim() === '') return null;
+    const raw = parseInt(maxInput.value, 10);
+    return isNaN(raw) ? null : Math.max(0, raw);
+  };
+
   const saveSettings = () => {
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
-    const rawVal = parseInt(input.value, 10);
-    const value = isNaN(rawVal) ? 0 : Math.max(0, rawVal);
-    input.value = value;
+    const minVal = readMin();
+    let maxVal = readMax();
+    if (maxVal !== null && maxVal < minVal) {
+      maxVal = minVal; // keep the range valid instead of hiding everything
+    }
+    minInput.value = minVal;
+    maxInput.value = maxVal === null ? '' : maxVal;
+    highlightPreset();
 
-    chrome.storage.sync.set({ minLikes: value }, () => {
+    chrome.storage.sync.set({ minLikes: minVal, maxLikes: maxVal }, () => {
       showStatus('Saved!');
     });
+  };
+
+  const scheduleAutoSave = () => {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    highlightPreset();
+    autoSaveTimer = setTimeout(saveSettings, 600);
   };
 
   toggle.addEventListener('change', () => {
@@ -64,19 +101,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  saveBtn.addEventListener('click', saveSettings);
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      saveSettings();
-    }
+  dimToggle.addEventListener('change', () => {
+    updateCounterLabel();
+    chrome.storage.sync.set({ dimMode: dimToggle.checked }, () => {
+      showStatus(dimToggle.checked ? 'Fade mode' : 'Hide mode');
+    });
   });
 
-  // Auto-save while typing / using the arrows (debounced so storage.sync
-  // write quotas aren't hit), just like the toggle saves instantly.
-  input.addEventListener('input', () => {
-    if (autoSaveTimer) clearTimeout(autoSaveTimer);
-    if (input.value === '') return;
-    autoSaveTimer = setTimeout(saveSettings, 500);
+  presetButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      minInput.value = btn.dataset.value;
+      saveSettings();
+    });
+  });
+
+  saveBtn.addEventListener('click', saveSettings);
+
+  [minInput, maxInput].forEach(el => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveSettings();
+    });
+    // Auto-save while typing / using the arrows (debounced so storage.sync
+    // write quotas aren't hit). An empty min field waits for input; an empty
+    // max field is valid and means "no limit".
+    el.addEventListener('input', () => {
+      if (el === minInput && minInput.value === '') return;
+      scheduleAutoSave();
+    });
   });
 });
