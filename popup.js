@@ -73,17 +73,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return isNaN(raw) ? null : Math.max(0, raw);
   };
 
+  // The popup can close before the debounce fires, so the background worker
+  // keeps the pending value and saves it when this port disconnects.
+  const port = chrome.runtime.connect({ name: 'popup' });
+
+  const isValidRange = (minVal, maxVal) => maxVal === null || maxVal >= minVal;
+
+  // Never rewrites the other field: an invalid range is reported, not "fixed".
   const saveSettings = () => {
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    port.postMessage({ pending: null });
     const minVal = readMin();
-    let maxVal = readMax();
-    if (maxVal !== null && maxVal < minVal) {
-      maxVal = minVal; // keep the range valid instead of hiding everything
-    }
-    minInput.value = minVal;
-    maxInput.value = maxVal === null ? '' : maxVal;
+    const maxVal = readMax();
     highlightPreset();
-
+    if (!isValidRange(minVal, maxVal)) {
+      showStatus('Max is below min');
+      return;
+    }
     chrome.storage.sync.set({ minLikes: minVal, maxLikes: maxVal }, () => {
       showStatus('Saved!');
     });
@@ -92,7 +98,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const scheduleAutoSave = () => {
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
     highlightPreset();
-    autoSaveTimer = setTimeout(saveSettings, 600);
+    const minVal = readMin();
+    const maxVal = readMax();
+    port.postMessage({
+      pending: isValidRange(minVal, maxVal) ? { minLikes: minVal, maxLikes: maxVal } : null
+    });
+    // Longer delay so a half-typed number is rarely applied.
+    autoSaveTimer = setTimeout(saveSettings, 800);
   };
 
   toggle.addEventListener('change', () => {
@@ -111,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
   presetButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       minInput.value = btn.dataset.value;
+      // A preset above the current maximum removes the limit, visibly.
+      if (!isValidRange(readMin(), readMax())) maxInput.value = '';
       saveSettings();
     });
   });

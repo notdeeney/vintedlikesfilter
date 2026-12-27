@@ -6,6 +6,11 @@ let filterTimeout = null;
 let lastUrl = location.href;
 let autoScrollLock = false;
 let lastReportedCount = -1;
+let lastMatches = -1;       // most matching cards seen so far
+let cardsAtLastMatch = 0;   // total cards when that number last grew
+
+// Stop auto-loading after this many new cards without a single new match.
+const MAX_FRUITLESS_CARDS = 300;
 
 const DIM_OPACITY = '0.2';
 
@@ -76,6 +81,7 @@ function applyFilter(el) {
 }
 
 function resetAndFilter() {
+  lastMatches = -1;
   document.querySelectorAll('[data-vinted-filtered]').forEach(unfilter);
   if (isEnabled) {
     filterItems(true);
@@ -156,11 +162,14 @@ function filterItems(forceNotify) {
 
   const items = getCards();
   let visibleBelowTop = 0;
+  let matches = 0;
 
   for (const card of items) {
     const likes = getLikeCount(card);
     const shouldFilter = likes !== null &&
       (likes < minLikes || (maxLikes !== null && likes > maxLikes));
+
+    if (!shouldFilter) matches++;
 
     if (shouldFilter) {
       if (!card.getAttribute('data-vinted-filtered')) applyFilter(card);
@@ -176,7 +185,13 @@ function filterItems(forceNotify) {
 
   notifyPopup(forceNotify === true);
 
-  if (items.length > 0 && visibleBelowTop < 4) {
+  if (matches > lastMatches || items.length < cardsAtLastMatch) {
+    lastMatches = matches;
+    cardsAtLastMatch = items.length;
+  }
+  const stillWorthLoading = items.length - cardsAtLastMatch < MAX_FRUITLESS_CARDS;
+
+  if (items.length > 0 && visibleBelowTop < 4 && stillWorthLoading) {
     triggerNativeScrollLoad();
   }
 }
@@ -192,7 +207,8 @@ const debouncedFilter = () => {
 };
 
 const observer = new MutationObserver(debouncedFilter);
-observer.observe(document.body, {
+// Observe the root element so the filter survives a replaced <body>.
+observer.observe(document.documentElement, {
   childList: true,
   subtree: true
 });

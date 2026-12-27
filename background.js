@@ -21,3 +21,15 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     text: formatBadge(message.count)
   });
 });
+
+// Saves a value typed just before the popup was closed.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'popup') return;
+  let pending = null;
+  port.onMessage.addListener((message) => {
+    pending = message.pending;
+  });
+  port.onDisconnect.addListener(() => {
+    if (pending) chrome.storage.sync.set(pending);
+  });
+});

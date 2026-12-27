@@ -1,4 +1,9 @@
 Vinted Likes Filter – Changelog
+v1.5.1
+Popup: no silent min/max clamping; invalid ranges are not saved. Pending input is flushed by the background worker when the popup's port disconnects.
+
+Content: auto-load stops after 300 new cards without a new match (reset on settings or URL change). MutationObserver now observes document.documentElement.
+
 v1.5.0
 Fade Mode: New dimMode setting (storage.sync, default false). Filtered cards get opacity 0.2 instead of display:none; both modes share the data-vinted-filtered marker so the counter covers both. Faded cards count as visible for the auto-load trigger.
 

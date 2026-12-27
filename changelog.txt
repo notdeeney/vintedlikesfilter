@@ -1,4 +1,11 @@
 Vinted Likes Filter – What's New
+Version 1.5.1
+Smoother Settings: The popup no longer changes your numbers while you type, and a value typed right before closing is saved.
+
+Calmer Auto-Loading: With a very strict filter, the extension stops loading more items after several pages without a match.
+
+Navigation: Made filtering more resilient when Vinted switches pages without reloading.
+
 Version 1.5
 Fade Mode: Choose to fade out low-liked items instead of hiding them, so you can still see what was filtered.
 
